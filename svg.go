@@ -24,6 +24,7 @@ const (
 	fontWeightBold          = "font-weight:bold;"
 	fontStyleItalic         = "font-style:italic;"
 	textDecorationUnderline = "text-decoration:underline;"
+	fillOpacityDim          = "fill-opacity:0.5;"
 	svgDefaultFontFamily    = "monospace"
 )
 
@@ -1483,7 +1484,7 @@ func (g *SVGGenerator) renderTextRuns(sb *strings.Builder, text string, lineInde
 				styleStr += textDecorationUnderline
 			}
 			if style.Dim {
-				styleStr += "fill-opacity:0.5;"
+				styleStr += fillOpacityDim
 			}
 		}
 
@@ -1517,7 +1518,7 @@ func (g *SVGGenerator) renderTextRuns(sb *strings.Builder, text string, lineInde
 					nextStyleStr += textDecorationUnderline
 				}
 				if nextStyle.Dim {
-					nextStyleStr += "fill-opacity:0.5;"
+					nextStyleStr += fillOpacityDim
 				}
 			}
 
