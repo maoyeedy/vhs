@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agentstation/vhs/parser"
+	"github.com/maoyeedy/vhs/parser"
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/proto"
 	"golang.org/x/image/font/gofont/gomono"

@@ -72,6 +72,8 @@ type Options struct {
 type SVGOptions struct {
 	OptimizeSize bool
 	FontFile     string
+	Static       bool
+	NoCursor     bool
 }
 
 const (

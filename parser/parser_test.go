@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agentstation/vhs/lexer"
-	"github.com/agentstation/vhs/token"
+	"github.com/maoyeedy/vhs/lexer"
+	"github.com/maoyeedy/vhs/token"
 )
 
 func TestParser(t *testing.T) {

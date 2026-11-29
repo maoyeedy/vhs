@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/agentstation/vhs/lexer"
+	"github.com/maoyeedy/vhs/lexer"
 )
 
 func TestProgressBarRejectsNonHexColors(t *testing.T) {

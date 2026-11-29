@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agentstation/vhs/lexer"
-	"github.com/agentstation/vhs/parser"
+	"github.com/maoyeedy/vhs/lexer"
+	"github.com/maoyeedy/vhs/parser"
 	"github.com/go-rod/rod/lib/proto"
 )
 

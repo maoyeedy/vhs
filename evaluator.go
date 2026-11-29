@@ -6,9 +6,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/agentstation/vhs/lexer"
-	"github.com/agentstation/vhs/parser"
-	"github.com/agentstation/vhs/token"
+	"github.com/maoyeedy/vhs/lexer"
+	"github.com/maoyeedy/vhs/parser"
+	"github.com/maoyeedy/vhs/token"
 	"github.com/go-rod/rod"
 )
 
@@ -40,6 +40,20 @@ func WithBrowserPath(path string) EvaluatorOption {
 func WithSVGFontFile(path string) EvaluatorOption {
 	return func(v *VHS) {
 		v.Options.SVG.FontFile = path
+	}
+}
+
+// WithSVGStatic keeps only the final SVG frame.
+func WithSVGStatic(static bool) EvaluatorOption {
+	return func(v *VHS) {
+		v.Options.SVG.Static = static
+	}
+}
+
+// WithSVGNoCursor omits the terminal cursor from SVG output.
+func WithSVGNoCursor(noCursor bool) EvaluatorOption {
+	return func(v *VHS) {
+		v.Options.SVG.NoCursor = noCursor
 	}
 }
 
@@ -203,7 +217,7 @@ func Evaluate(ctx context.Context, tape string, out io.Writer, opts ...Evaluator
 		isSetting := cmd.Type == token.SET && cmd.Options != "TypingSpeed"
 
 		if isSetting {
-			fmt.Println(ErrorStyle.Render(fmt.Sprintf("WARN: 'Set %s %s' has been ignored. Move the directive to the top of the file.\nLearn more: https://github.com/agentstation/vhs#settings", cmd.Options, cmd.Args)))
+			fmt.Println(ErrorStyle.Render(fmt.Sprintf("WARN: 'Set %s %s' has been ignored. Move the directive to the top of the file.\nLearn more: https://github.com/maoyeedy/vhs#settings", cmd.Options, cmd.Args)))
 		}
 		if isSetting || cmd.Type == token.REQUIRE {
 			_, _ = fmt.Fprintln(out, Highlight(cmd, true))

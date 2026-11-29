@@ -51,6 +51,7 @@ type CharStyle struct {
 	Bold      bool
 	Italic    bool
 	Underline bool
+	Dim       bool
 }
 
 // SVGConfig contains the full configuration for SVG generation.
@@ -68,6 +69,8 @@ type SVGConfig struct {
 	PlaybackSpeed float64
 	LoopOffset    float64
 	OptimizeSize  bool // Enable size optimizations for smaller output
+	Static        bool // Keep only the final frame
+	NoCursor      bool // Omit the terminal cursor
 	Debug         bool // Enable debug logging
 	FontData      string
 	FontMIME      string
@@ -1298,7 +1301,7 @@ func (g *SVGGenerator) generateState(index int, state *TerminalState) string {
 			}
 
 			// For inline cursor positioning, we need to render in segments
-			if isCursorLine && state.CursorChar != "" {
+			if !g.options.NoCursor && isCursorLine && state.CursorChar != "" {
 				// Split the line into two parts: before cursor and after cursor
 				var beforeCursor, afterCursor string
 
@@ -1384,6 +1387,9 @@ func (g *SVGGenerator) generateState(index int, state *TerminalState) string {
 							if style.Underline {
 								styleStr += textDecorationUnderline
 							}
+							if style.Dim {
+								styleStr += "fill-opacity:0.5;"
+							}
 						}
 
 						// Collect characters with same style
@@ -1410,6 +1416,9 @@ func (g *SVGGenerator) generateState(index int, state *TerminalState) string {
 								}
 								if nextStyle.Underline {
 									nextStyleStr += textDecorationUnderline
+								}
+								if nextStyle.Dim {
+									nextStyleStr += "fill-opacity:0.5;"
 								}
 							}
 
@@ -1519,6 +1528,9 @@ func (g *SVGGenerator) renderTextSegment(sb *strings.Builder, text string, lineI
 			if style.Underline {
 				styleStr += textDecorationUnderline
 			}
+			if style.Dim {
+				styleStr += "fill-opacity:0.5;"
+			}
 		}
 
 		// Collect characters with same style
@@ -1546,6 +1558,9 @@ func (g *SVGGenerator) renderTextSegment(sb *strings.Builder, text string, lineI
 				}
 				if nextStyle.Underline {
 					nextStyleStr += textDecorationUnderline
+				}
+				if nextStyle.Dim {
+					nextStyleStr += "fill-opacity:0.5;"
 				}
 			}
 
@@ -1974,9 +1989,10 @@ func CaptureSVGFrame(page *rod.Page, timestamp float64) (*SVGFrame, error) {
 							char: chars || ' ',
 							fgColor: fgColor === null ? '' : fgColor,
 							bgColor: bgColor === null ? '' : bgColor,
-							bold: cell.isBold() === 1,
-							italic: cell.isItalic() === 1,
-							underline: cell.isUnderline() === 1
+							bold: !!cell.isBold(),
+							italic: !!cell.isItalic(),
+							underline: !!cell.isUnderline(),
+							dim: !!cell.isDim()
 						});
 					}
 				}
@@ -2072,6 +2088,7 @@ func CaptureSVGFrame(page *rod.Page, timestamp float64) (*SVGFrame, error) {
 					Bold:      charData.Get("bold").Bool(),
 					Italic:    charData.Get("italic").Bool(),
 					Underline: charData.Get("underline").Bool(),
+					Dim:       charData.Get("dim").Bool(),
 				}
 				lineStyles = append(lineStyles, style)
 			}

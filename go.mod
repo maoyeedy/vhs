@@ -1,4 +1,4 @@
-module github.com/agentstation/vhs
+module github.com/maoyeedy/vhs
 
 go 1.26.7
 

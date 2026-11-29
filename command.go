@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agentstation/vhs/parser"
-	"github.com/agentstation/vhs/token"
+	"github.com/maoyeedy/vhs/parser"
+	"github.com/maoyeedy/vhs/token"
 	"github.com/atotto/clipboard"
 	"github.com/go-rod/rod/lib/input"
 )

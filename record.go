@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agentstation/vhs/token"
+	"github.com/maoyeedy/vhs/token"
 	"github.com/creack/pty"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"

@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/agentstation/vhs/parser"
-	"github.com/agentstation/vhs/token"
+	"github.com/maoyeedy/vhs/parser"
+	"github.com/maoyeedy/vhs/token"
 )
 
 func TestCommand(t *testing.T) {

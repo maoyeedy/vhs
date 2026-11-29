@@ -17,8 +17,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/agentstation/vhs/lexer"
-	"github.com/agentstation/vhs/parser"
+	"github.com/maoyeedy/vhs/lexer"
+	"github.com/maoyeedy/vhs/parser"
 	version "github.com/hashicorp/go-version"
 	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
@@ -43,6 +43,8 @@ var (
 	debugConsole bool
 	browserPath  string
 	svgFontFile  string
+	svgStatic    bool
+	svgNoCursor  bool
 
 	//nolint:wrapcheck
 	rootCmd = &cobra.Command{
@@ -103,6 +105,8 @@ var (
 				WithDebugConsole(debugConsole),
 				WithBrowserPath(browserPath),
 				WithSVGFontFile(svgFontFile),
+				WithSVGStatic(svgStatic),
+				WithSVGNoCursor(svgNoCursor),
 				func(v *VHS) {
 					// Output is being overridden, prevent all outputs
 					if len(*outputs) <= 0 {
@@ -273,6 +277,8 @@ func init() {
 	rootCmd.PersistentFlags().BoolVarP(&quietFlag, "quiet", "q", false, "quiet do not log messages. If publish flag is provided, it will log shareable URL")
 	rootCmd.Flags().BoolVar(&noSVGOpt, "no-svg-opt", false, "disable SVG output optimization")
 	rootCmd.Flags().StringVar(&svgFontFile, "svg-font-file", "", "font file for capture and SVG embedding (or VHS_SVG_FONT_FILE)")
+	rootCmd.Flags().BoolVar(&svgStatic, "svg-static", false, "write only the final SVG frame without animation")
+	rootCmd.Flags().BoolVar(&svgNoCursor, "svg-no-cursor", false, "omit the terminal cursor from SVG output")
 	rootCmd.Flags().StringVar(&browserPath, "browser-path", "", "capture browser executable (or VHS_BROWSER_PATH)")
 	rootCmd.Flags().BoolVar(&debugConsole, "debug-console", false, "enable browser console logging")
 

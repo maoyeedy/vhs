@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agentstation/vhs/lexer"
-	"github.com/agentstation/vhs/token"
+	"github.com/maoyeedy/vhs/lexer"
+	"github.com/maoyeedy/vhs/token"
 )
 
 // NewError returns a new parser.Error with the given token and message.

@@ -189,6 +189,10 @@ func makeSVG(ctx context.Context, v *VHS) error {
 
 	// Include the final visible hold after the last capture.
 	duration := v.duration.Seconds()
+	frames := v.svgFrames
+	if v.Options.SVG.Static && len(frames) > 1 {
+		frames = frames[len(frames)-1:]
+	}
 	if err := v.prepareSVGFonts(ctx); err != nil {
 		return err
 	}
@@ -203,7 +207,7 @@ func makeSVG(ctx context.Context, v *VHS) error {
 		FontSize:      v.Options.FontSize,
 		FontFamily:    v.Options.FontFamily,
 		Theme:         v.Options.Theme,
-		Frames:        v.svgFrames,
+		Frames:        frames,
 		Duration:      duration,
 		Style:         &style,
 		LineHeight:    v.Options.LineHeight,
@@ -211,6 +215,8 @@ func makeSVG(ctx context.Context, v *VHS) error {
 		PlaybackSpeed: v.Options.Video.PlaybackSpeed,
 		LoopOffset:    v.Options.LoopOffset,
 		OptimizeSize:  v.Options.SVG.OptimizeSize,
+		Static:        v.Options.SVG.Static,
+		NoCursor:      v.Options.SVG.NoCursor,
 		Debug:         v.Options.DebugConsole,
 		FontData:      font.data,
 		FontMIME:      font.mime,
