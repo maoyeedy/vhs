@@ -1361,87 +1361,7 @@ func (g *SVGGenerator) generateState(index int, state *TerminalState) string {
 
 				// Render text after cursor
 				if afterCursor != "" {
-					// Create a modified renderTextSegment call that doesn't add x="0"
-					afterRunes := []rune(afterCursor)
-					for i := 0; i < len(afterRunes); {
-						// Similar logic to renderTextSegment but without x positioning
-						charPos := state.CursorX + 1 + i
-
-						// Get initial style
-						var styleStr string
-						var colorClass string
-						if hasColors && y < len(state.LineColors) && charPos < len(state.LineColors[y]) {
-							style := state.LineColors[y][charPos]
-							if style.FgColor != "" && style.FgColor != nilValue {
-								colorClass = g.getColorClass(style.FgColor)
-								if colorClass == "" {
-									styleStr = fmt.Sprintf("fill:%s;", style.FgColor)
-								}
-							}
-							if style.Bold {
-								styleStr += fontWeightBold
-							}
-							if style.Italic {
-								styleStr += fontStyleItalic
-							}
-							if style.Underline {
-								styleStr += textDecorationUnderline
-							}
-							if style.Dim {
-								styleStr += "fill-opacity:0.5;"
-							}
-						}
-
-						// Collect characters with same style
-						segmentText := string(afterRunes[i])
-						i++
-
-						for i < len(afterRunes) {
-							nextCharPos := state.CursorX + 1 + i
-							var nextStyleStr string
-							var nextColorClass string
-							if hasColors && y < len(state.LineColors) && nextCharPos < len(state.LineColors[y]) {
-								nextStyle := state.LineColors[y][nextCharPos]
-								if nextStyle.FgColor != "" && nextStyle.FgColor != nilValue {
-									nextColorClass = g.getColorClass(nextStyle.FgColor)
-									if nextColorClass == "" {
-										nextStyleStr = fmt.Sprintf("fill:%s;", nextStyle.FgColor)
-									}
-								}
-								if nextStyle.Bold {
-									nextStyleStr += fontWeightBold
-								}
-								if nextStyle.Italic {
-									nextStyleStr += fontStyleItalic
-								}
-								if nextStyle.Underline {
-									nextStyleStr += textDecorationUnderline
-								}
-								if nextStyle.Dim {
-									nextStyleStr += "fill-opacity:0.5;"
-								}
-							}
-
-							if styleStr != nextStyleStr || colorClass != nextColorClass {
-								break
-							}
-
-							segmentText += string(afterRunes[i])
-							i++
-						}
-
-						// Render the segment without x positioning
-						classes := g.textClass
-						if colorClass != "" {
-							classes += " " + colorClass
-						}
-
-						if styleStr != "" {
-							_, _ = fmt.Fprintf(&sb, `<tspan class="%s" style="%s">%s</tspan>`, classes, styleStr, html.EscapeString(segmentText))
-						} else {
-							_, _ = fmt.Fprintf(&sb, `<tspan class="%s">%s</tspan>`, classes, html.EscapeString(segmentText))
-						}
-					}
+					g.renderTextRuns(&sb, afterCursor, y, state.CursorX+1, hasColors, state.LineColors, false)
 				}
 
 				sb.WriteString("</text>")
@@ -1495,14 +1415,48 @@ func (g *SVGGenerator) getColorClass(color string) string {
 	}
 }
 
+// isolateSVGChunk reports whether r should be emitted in its own positioned
+// <tspan> chunk. resvg (usvg) falls back across an entire SVG text chunk when
+// any glyph is missing from the primary font, altering weight and advance for
+// the whole chunk; isolating non-ASCII symbols keeps monospace rows aligned.
+func isolateSVGChunk(r rune) bool {
+	if r <= 0x7f {
+		return false
+	}
+	// Box Drawing and Block Elements are covered by monospace fonts and appear
+	// in long horizontal rules.
+	if r >= 0x2500 && r <= 0x259f {
+		return false
+	}
+	return true
+}
+
+// cellAdvance returns the SVG user-unit horizontal advance per monospace cell.
+func (g *SVGGenerator) cellAdvance() float64 {
+	fs := g.fontSize
+	if fs <= 0 {
+		fs = float64(g.options.FontSize)
+	}
+	if fs > 0 {
+		return fs * 0.6
+	}
+	return g.charWidth
+}
+
 // renderTextSegment renders a segment of text with appropriate styling.
 func (g *SVGGenerator) renderTextSegment(sb *strings.Builder, text string, lineIndex, startChar, _ int, hasColors bool, lineColors [][]CharStyle) {
+	g.renderTextRuns(sb, text, lineIndex, startChar, hasColors, lineColors, true)
+}
+
+func (g *SVGGenerator) renderTextRuns(sb *strings.Builder, text string, lineIndex, startChar int, hasColors bool, lineColors [][]CharStyle, resetFirstX bool) {
 	runes := []rune(text)
 	x := 0
+	needX := false
 
 	for x < len(runes) {
 		// Group consecutive characters with the same style
 		startX := x
+		isolated := isolateSVGChunk(runes[x])
 		var style CharStyle
 		var styleStr string
 
@@ -1538,6 +1492,9 @@ func (g *SVGGenerator) renderTextSegment(sb *strings.Builder, text string, lineI
 		x++
 
 		for x < len(runes) {
+			if isolated || isolateSVGChunk(runes[x]) {
+				break
+			}
 			nextCharPos := startChar + x
 			var nextStyleStr string
 
@@ -1579,23 +1536,17 @@ func (g *SVGGenerator) renderTextSegment(sb *strings.Builder, text string, lineI
 			classes += " " + colorClass
 		}
 
-		if x == 1 && startX == 0 {
-			// First segment, position at x=0
-			if styleStr != "" {
-				// x="0" is needed for tspan to reset x position
-				fmt.Fprintf(sb, `<tspan x="0" class="%s" style="%s">%s</tspan>`, classes, styleStr, html.EscapeString(segmentText))
-			} else {
-				// x="0" is needed for tspan to reset x position
-				fmt.Fprintf(sb, `<tspan x="0" class="%s">%s</tspan>`, classes, html.EscapeString(segmentText))
-			}
-		} else {
-			// Let text flow naturally
-			if styleStr != "" {
-				fmt.Fprintf(sb, `<tspan class="%s" style="%s">%s</tspan>`, classes, styleStr, html.EscapeString(segmentText))
-			} else {
-				fmt.Fprintf(sb, `<tspan class="%s">%s</tspan>`, classes, html.EscapeString(segmentText))
-			}
+		xAttr := ""
+		if isolated || needX || (resetFirstX && x == 1 && startX == 0) {
+			xPos := float64(startChar+startX) * g.cellAdvance()
+			xAttr = fmt.Sprintf(` x="%s"`, formatCoord(xPos))
 		}
+		if styleStr != "" {
+			fmt.Fprintf(sb, `<tspan%s class="%s" style="%s">%s</tspan>`, xAttr, classes, styleStr, html.EscapeString(segmentText))
+		} else {
+			fmt.Fprintf(sb, `<tspan%s class="%s">%s</tspan>`, xAttr, classes, html.EscapeString(segmentText))
+		}
+		needX = isolated
 	}
 }
 
